@@ -1,0 +1,22 @@
+ZnMgO Design Package - ENGR 3202, Fall 2026
+Contributors and the files each one wrote
+
+Allam - Young's modulus and ultimate tensile strength (tasks 1 and 3)
+    task_1_differentiation.py
+    task_3_maximum_search.py
+
+Kareem - Toughness by Simpson and trapezoidal rules (task 2)
+    task_2_simpson_integration.py
+    task_2_trapezoidal_integration.py
+
+Amr - Cubic Newton interpolation (tasks 4 and 6)
+    task_4_cubic_interpolation.py
+    task_4_fit_property.py
+    task_4_validate_interpolation.py
+    task_6_interpolate_curve.py
+
+Maya - Bisection root finding (task 5)
+    task_5_bisection.py
+    task_5_validate_bisection.py
+
+Whole team - main.py, database loading, testing and the report
