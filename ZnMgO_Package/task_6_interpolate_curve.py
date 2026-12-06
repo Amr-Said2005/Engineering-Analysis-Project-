@@ -24,7 +24,10 @@ def interpolate_curve(compositions, all_stresses, x):
         x_nodes.append(compositions[k])
 
     new_stresses = []
-    number_of_strains = len(all_stresses[0])
+    number_of_strains = len(all_stresses[start])
+    for k in range(start + 1, start + 4):
+        if len(all_stresses[k]) < number_of_strains:
+            number_of_strains = len(all_stresses[k])
     for j in range(number_of_strains):
         y_nodes = []
         for k in range(start, start + 4):
