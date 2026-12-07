@@ -1,0 +1,1 @@
+from task_1_differentiation import youngs_modulus

@@ -1,0 +1,2 @@
+from task_2_simpson_integration import simpson_integration
+from task_2_trapezoidal_integration import trapezoidal_integration
