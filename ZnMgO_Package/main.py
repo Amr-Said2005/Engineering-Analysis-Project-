@@ -1,8 +1,10 @@
 import os
 from load_database import load_database
 from task_4_fit_property import fit_property
-from task_4_cubic_interpolation import cubic_interpolation
+from task_4_newton_interpolation import newton_interpolation
 from task_5_bisection import bisection
+from task_5_newton_raphson import newton_raphson
+from task_5_newton_slope import newton_slope
 from task_6_interpolate_curve import interpolate_curve
 from task_6_plot_stress_strain import plot_stress_strain
 from task_7_mechanical_properties import mechanical_properties
@@ -63,6 +65,30 @@ def main():
         integration_method = "trapezoidal"
         method_name = "Trapezoidal rule"
 
+    print()
+    print("Order of the Newton interpolating polynomial:")
+    print("  1. 1st order (linear, 2 compositions)")
+    print("  2. 2nd order (quadratic, 3 compositions)")
+    print("  3. 3rd order (cubic, 4 compositions)")
+    interpolation_choice = input("Enter 1, 2 or 3: ").strip()
+    while interpolation_choice not in ["1", "2", "3"]:
+        interpolation_choice = input("Please enter 1, 2 or 3: ").strip()
+    interpolation_order = int(interpolation_choice)
+    if interpolation_order == 1:
+        order_name = "1st-order (linear)"
+    elif interpolation_order == 2:
+        order_name = "2nd-order (quadratic)"
+    else:
+        order_name = "3rd-order (cubic)"
+
+    print()
+    print("Root-finding method for the composition:")
+    print("  1. Bisection")
+    print("  2. Newton-Raphson")
+    root_choice = input("Enter 1 or 2: ").strip()
+    while root_choice not in ["1", "2"]:
+        root_choice = input("Please enter 1 or 2: ").strip()
+
     property_values = []
     for k in range(len(compositions)):
         youngs, toughness, strength = mechanical_properties(strain, all_stresses[k], derivative_order, integration_method)
@@ -96,15 +122,32 @@ def main():
         except ValueError:
             print("That is not a number. Please try again.")
             continue
-        fit = fit_property(compositions, property_values, target)
+        fit = fit_property(compositions, property_values, target, interpolation_order)
         if fit is None:
             print(f"{target} {unit} cannot be reached by Zn(1-x)Mg(x)O.")
             print(f"Please choose a value between {lowest:.4f} and {highest:.4f} {unit}.")
 
     x_nodes, y_nodes, x_low, x_high = fit
     tolerance = 0.0001
-    target_function = lambda x: cubic_interpolation(x_nodes, y_nodes, x) - target
-    x_found = bisection(target_function, x_low, x_high, es=tolerance)
+    target_function = lambda x: newton_interpolation(x_nodes, y_nodes, x) - target
+    slope_function = lambda x: newton_slope(x_nodes, y_nodes, x)
+
+    x_found = None
+    root_name = "Bisection"
+    if root_choice == "2":
+        root_name = "Newton-Raphson"
+        start_guess = (x_low + x_high) / 2
+        x_found = newton_raphson(target_function, slope_function, start_guess, es=tolerance)
+        if x_found is not None:
+            if x_found < x_low or x_found > x_high:
+                x_found = None
+        if x_found is None:
+            print()
+            print("Newton-Raphson did not converge inside the interval, so bisection was used instead.")
+            root_name = "Bisection (Newton-Raphson did not converge)"
+
+    if x_found is None:
+        x_found = bisection(target_function, x_low, x_high, es=tolerance)
     if x_found is None:
         low_gap = target_function(x_low)
         high_gap = target_function(x_high)
@@ -113,7 +156,7 @@ def main():
         else:
             x_found = x_high
 
-    new_stresses = interpolate_curve(compositions, all_stresses, x_found)
+    new_stresses = interpolate_curve(compositions, all_stresses, x_found, interpolation_order)
     youngs, toughness, strength = mechanical_properties(strain, new_stresses, derivative_order, integration_method)
 
     print()
@@ -140,9 +183,9 @@ def main():
     node_text = ""
     for k in range(len(x_nodes)):
         node_text = node_text + f"{x_nodes[k] * 100:.1f} % "
-    print(f"  Property versus x: 3rd-order Newton interpolating polynomial through x = {node_text}")
-    print(f"  Composition: bisection on [{x_low * 100:.1f} %, {x_high * 100:.1f} %], stopping error {tolerance} %")
-    print(f"  Stress-strain curve: cubic Newton interpolation at each of the {len(strain)} strain values")
+    print(f"  Property versus x: {order_name} Newton interpolating polynomial through x = {node_text}")
+    print(f"  Composition: {root_name} on [{x_low * 100:.1f} %, {x_high * 100:.1f} %], stopping error {tolerance} %")
+    print(f"  Stress-strain curve: {order_name} Newton interpolation at each of the {len(strain)} strain values")
     print("=" * 64)
 
     plot_stress_strain(strain, new_stresses, x_found, all_stresses[0], all_stresses[len(all_stresses) - 1])
